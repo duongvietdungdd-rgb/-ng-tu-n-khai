@@ -148,7 +148,12 @@ a{color:inherit}
 .th-ico{display:grid;place-items:center;width:96px;height:96px;margin:0 auto 12px;border-radius:32px;background:var(--zone);box-shadow:0 7px 0 var(--zone-d);font-size:3rem}
 .thub h1{font-size:2rem} .thub>p{color:var(--muted);margin:6px 0 14px}
 .thub .chips{justify-content:center}
-.th-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:620px;margin:26px auto 0}
+.lv-pick{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:16px}
+.lv-pick>span{font-weight:900;font-size:.9rem;color:var(--muted)}
+.lv-btn{background:#fff;border-radius:999px;padding:6px 14px;font-weight:900;font-size:.9rem;box-shadow:0 3px 0 rgba(36,48,74,.14);transition:transform .12s,background .15s}
+.lv-btn:hover{transform:translateY(-2px)}
+.lv-btn.on{background:var(--ink);color:#fff;box-shadow:0 3px 0 rgba(36,48,74,.35)}
+.th-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:620px;margin:22px auto 0}
 .bigcard{background:#fff;border-radius:28px;padding:22px 16px;text-decoration:none;box-shadow:var(--shadow);transition:transform .2s}
 .bigcard:hover{transform:translateY(-6px) rotate(-1deg)}
 .bigcard b{font-size:2.6rem;display:block} .bigcard h3{font-size:1.4rem;margin:4px 0} .bigcard p{font-size:.9rem;color:var(--muted)}
@@ -195,7 +200,8 @@ a{color:inherit}
 .qprompt{font-size:1.2rem;font-weight:800}
 .eqline{font-size:clamp(2.2rem,8vw,3.6rem);font-weight:900;letter-spacing:.02em;padding-right:34px}
 .slot{display:inline-grid;place-items:center;min-width:1.3em;height:1.3em;border-radius:14px;background:#FFE8B3;color:var(--orange-d);padding:0 .2em;vertical-align:middle}
-.cmp{display:flex;align-items:center;justify-content:center;gap:18px;font-size:clamp(2.4rem,9vw,4rem);font-weight:900}
+.cmp{display:flex;align-items:center;justify-content:center;gap:18px;font-size:clamp(2.4rem,9vw,4rem);font-weight:900;flex-wrap:wrap}
+.cmp.sm-cmp{font-size:clamp(1.45rem,5.5vw,2.4rem);gap:10px;padding-right:34px}
 .seq{font-size:clamp(1.8rem,7vw,3rem);font-weight:900;line-height:1.6}
 .qtext{font-size:1.2rem;font-weight:800;margin-top:10px}
 .wtext{font-size:1.22rem;font-weight:700;text-align:left;line-height:1.6;padding-right:48px}
@@ -1278,7 +1284,8 @@ body.in-session .top,body.in-session .nav{display:none}
 
   /*  cfg: { topics:[topic], mode:'topic'|'review', onExit(), onAgain(), onHome() }  */
   TV.runSession = (host, cfg) => {
-    const LEN = TV.SESSION_LEN, topics = cfg.topics, single = topics.length === 1;
+    const topics = cfg.topics, single = topics.length === 1;
+    const LEN = (single && topics[0].sessionLen) || cfg.len || TV.SESSION_LEN;
     const lv = {}; topics.forEach((t) => { lv[t.id] = Math.min(t.levels, Math.max(1, TV.topicState(t.id).lvl || 1)); });
     const S = {
       n: 0, retry: [], results: [], streak: 0, bestStreak: 0,
@@ -1655,11 +1662,23 @@ body.in-session .top,body.in-session .nav{display:none}
     ] };
   }
   TV.registerTopic({
-    id: 'g2-add2', grade: 2, unit: 'g2-congtru', title: 'Cộng số có 2 chữ số', icon: '🔟', sticker: '🐰',
-    desc: 'Tách chục và đơn vị rồi cộng, kể cả khi có nhớ.',
+    id: 'g2-add2', grade: 2, unit: 'g2-congtru', title: 'Cộng số có 2 chữ số', icon: '🔟', sticker: '🐰', levels: 4,
+    desc: 'Tách chục – đơn vị, cộng có nhớ và tính nhanh 3 số (cuối kì).',
     parentTip: 'Dùng tiền giả (tờ 10 nghìn và 1 nghìn) để bé cộng "chục" và "lẻ" riêng.',
-    lesson: { tip: 'Số to đừng sợ! <b>Tách chục – đơn vị</b>: cộng chục với chục, đơn vị với đơn vị, rồi gộp lại.', example: add2Example },
+    lesson: { tip: 'Số to đừng sợ! <b>Tách chục – đơn vị</b> hoặc <b>gom cặp tròn chục</b> (ví dụ 27 + 18 + 13 = 40 + 18 = 58).', example: add2Example },
     gen(l) {
+      if (l >= 4) {
+        if (rand(0, 1)) {
+          const u = rand(2, 8), a = rand(1, 4) * 10 + u, c = rand(1, 3) * 10 + (10 - u), b = rand(11, 29);
+          return { prompt: `<div class="eqline">${a} + ${b} + ${c} = ${slot}</div>`, answer: a + b + c, min: 10, max: 150, say: `${a} cộng ${b} cộng ${c} bằng bao nhiêu`,
+            hint: `Gom cặp tròn chục trước: ${a} + ${c} = ${a + c}, rồi cộng thêm ${b}: ${a + c} + ${b}.`,
+            explain: `(${a} + ${c}) + ${b} = ${a + c} + ${b} = ${a + b + c}` };
+        }
+        const a = rand(23, 68), ten = rand(2, 3) * 10, b = ten - 1;
+        return { prompt: eq(a, '+', b), answer: a + b, min: 20, max: 120, say: `${a} cộng ${b} bằng bao nhiêu`,
+          hint: `Mẹo bù trừ: ${b} gần bằng ${ten}. Lấy ${a} + ${ten} = ${a + ten}, rồi bớt 1.`,
+          explain: `${a} + ${ten} − 1 = ${a + b}` };
+      }
       let a, b, at, au, bt, bu;
       if (l === 1) { au = rand(0, 8); bu = rand(0, 9 - au); at = rand(1, 6); bt = rand(1, Math.min(3, 9 - at)); a = at * 10 + au; b = bt * 10 + bu; }
       else if (l === 2) { au = rand(3, 9); bu = rand(10 - au, 9); at = rand(1, 8); a = at * 10 + au; b = bu; bt = 0; }
@@ -1682,11 +1701,23 @@ body.in-session .top,body.in-session .nav{display:none}
     ] };
   }
   TV.registerTopic({
-    id: 'g2-sub2', grade: 2, unit: 'g2-congtru', title: 'Trừ số có 2 chữ số', icon: '✂️', sticker: '🐨',
-    desc: 'Trừ chục trước, rồi trừ đơn vị – cả khi phải mượn.',
+    id: 'g2-sub2', grade: 2, unit: 'g2-congtru', title: 'Trừ số có 2 chữ số', icon: '✂️', sticker: '🐨', levels: 4,
+    desc: 'Trừ có nhớ, 100 trừ số 2 chữ số và trừ liên tiếp (cuối kì).',
     parentTip: 'Nếu bé sợ "mượn", hãy cho bé đổi 1 thanh chục thành 10 que lẻ rồi mới trừ.',
-    lesson: { tip: 'Trừ <b>từng bước nhỏ</b>: trừ chục trước, rồi trừ đơn vị. Không đủ trừ thì cứ về số tròn chục trước rồi trừ tiếp!', example: sub2Example },
+    lesson: { tip: 'Trừ <b>từng bước nhỏ</b>: trừ chục trước, rồi trừ đơn vị. Với <b>100 − 37</b>: trừ 30 còn 70, trừ 7 còn 63!', example: sub2Example },
     gen(l) {
+      if (l >= 4) {
+        if (rand(0, 1)) {
+          const b = rand(12, 88), bt = Math.floor(b / 10) * 10, bu = b % 10;
+          return { prompt: eq(100, '−', b), answer: 100 - b, min: 1, max: 99, say: `100 trừ ${b} bằng bao nhiêu`,
+            hint: `Lấy 100 − ${bt} = ${100 - bt}, rồi trừ tiếp ${bu}: ${100 - bt} − ${bu}.`,
+            explain: `100 − ${bt} = ${100 - bt}; ${100 - bt} − ${bu} = ${100 - b}` };
+        }
+        const a = rand(72, 98), b = rand(18, 39), c = rand(12, Math.min(29, a - b - 5));
+        return { prompt: `<div class="eqline">${a} − ${b} − ${c} = ${slot}</div>`, answer: a - b - c, min: 1, max: 90, say: `${a} trừ ${b} trừ ${c} bằng bao nhiêu`,
+          hint: `Tính lần lượt từ trái sang phải: ${a} − ${b} = ${a - b}, rồi ${a - b} − ${c}.`,
+          explain: `${a} − ${b} = ${a - b}; ${a - b} − ${c} = ${a - b - c}` };
+      }
       let a, b, hint, explain;
       if (l === 1) {
         const at = rand(3, 9), bt = rand(1, at - 1), au = rand(2, 9), bu = rand(0, au); a = at * 10 + au; b = bt * 10 + bu;
@@ -1733,6 +1764,15 @@ body.in-session .top,body.in-session .nav{display:none}
 
   const mulGen = (tabs) => (l) => {
     const t = l === 1 ? tabs[0] : pick(tabs), m = rand(l === 1 ? 1 : 2, l === 1 ? 6 : 10), ans = t * m;
+    if (l >= 4) {
+      const add = rand(0, 1);
+      const c = add ? rand(12, 39) : rand(5, Math.max(6, ans - 3));
+      const res = add ? ans + c : ans - c;
+      return { prompt: eqline(`${t} × ${m} ${add ? '+' : '−'} ${c} = ${slot}`), answer: res, min: 1, max: 100,
+        say: `${t} nhân ${m} ${add ? 'cộng' : 'trừ'} ${c} bằng bao nhiêu`,
+        hint: `Tính phép nhân trước: ${t} × ${m} = ${ans}. Sau đó ${add ? 'cộng' : 'trừ'} ${c}: ${ans} ${add ? '+' : '−'} ${c}.`,
+        explain: `${t} × ${m} = ${ans}; ${ans} ${add ? '+' : '−'} ${c} = ${res}` };
+    }
     if (l === 3 && rand(0, 2) === 0) {
       return { prompt: eqline(`${t} × ${slot} = ${ans}`), answer: m, min: 1, max: 12, say: `${t} nhân bao nhiêu bằng ${ans}`, hint: `Đếm nhảy ${t} cho tới khi được ${ans}: ${Array.from({ length: m }, (_, i) => t * (i + 1)).join(', ')} – nhảy ${m} lần.`, explain: `${t} × ${m} = ${ans}` };
     }
@@ -1741,26 +1781,26 @@ body.in-session .top,body.in-session .nav{display:none}
   };
 
   TV.registerTopic({
-    id: 'g2-mul25', grade: 2, unit: 'g2-nhanchia', title: 'Bảng nhân 2 và 5', icon: '✖️', sticker: '🦁',
-    desc: 'Gấp đôi và đếm nhảy 5 – hai bảng nhân dễ nhất!',
+    id: 'g2-mul25', grade: 2, unit: 'g2-nhanchia', title: 'Bảng nhân 2 và 5', icon: '✖️', sticker: '🦁', levels: 4,
+    desc: 'Gấp đôi, đếm nhảy 5 và biểu thức nhân kết hợp (cuối kì).',
     parentTip: 'Hát/đọc bảng nhân theo nhịp vỗ tay. Với bảng 5, cho bé nhìn kim đồng hồ: 5, 10, 15 phút...',
-    lesson: { tip: '<b>Nhân 2</b> là gấp đôi. <b>Nhân 5</b> là đếm nhảy 5 như xem đồng hồ. Kết quả ×5 luôn tận cùng 0 hoặc 5.', example: mulExample([2, 5]) },
+    lesson: { tip: '<b>Nhân 2</b> là gấp đôi. <b>Nhân 5</b> là đếm nhảy 5 như xem đồng hồ. Gặp biểu thức <b>a × b + c</b> thì luôn tính <b>nhân trước</b>!', example: mulExample([2, 5]) },
     gen: mulGen([2, 5]),
   });
   TV.registerTopic({
-    id: 'g2-mul34', grade: 2, unit: 'g2-nhanchia', title: 'Bảng nhân 3 và 4', icon: '🔶', sticker: '🐯',
-    desc: 'Nhân 3 = gấp đôi + thêm một lần. Nhân 4 = gấp đôi hai lần.',
+    id: 'g2-mul34', grade: 2, unit: 'g2-nhanchia', title: 'Bảng nhân 3 và 4', icon: '🔶', sticker: '🐯', levels: 4,
+    desc: 'Bảng nhân 3, 4 và biểu thức 2 bước (cuối kì).',
     parentTip: 'Cho bé xếp đồ chơi thành nhóm 3, nhóm 4 rồi đếm cả đống.',
-    lesson: { tip: '<b>Nhân 3</b>: gấp đôi rồi cộng thêm một lần nữa. <b>Nhân 4</b>: gấp đôi, rồi gấp đôi nữa. Mẹo siêu dễ nhớ!', example: mulExample([3, 4]) },
+    lesson: { tip: '<b>Nhân 3</b>: gấp đôi rồi cộng thêm một lần nữa. <b>Nhân 4</b>: gấp đôi, rồi gấp đôi nữa. Gặp <b>a × b − c</b> nhớ tính nhân trước!', example: mulExample([3, 4]) },
     gen: mulGen([3, 4]),
   });
 
   TV.registerTopic({
-    id: 'g2-div', grade: 2, unit: 'g2-nhanchia', title: 'Phép chia', icon: '➗', sticker: '🐵',
-    desc: 'Chia đều thành các nhóm. Dùng bảng nhân để chia nhanh.',
+    id: 'g2-div', grade: 2, unit: 'g2-nhanchia', title: 'Phép chia', icon: '➗', sticker: '🐵', levels: 4,
+    desc: 'Chia đều, tìm số bị chia và biểu thức chia kết hợp (cuối kì).',
     parentTip: 'Chia kẹo/bánh cho các bạn búp bê: "12 cái bánh chia đều cho 3 bạn, mỗi bạn mấy cái?"',
     lesson: {
-      tip: 'Chia là <b>chia đều</b> thành các nhóm bằng nhau. Muốn tính nhanh, hãy nghĩ ngược bảng nhân: <b>12 : 3 = ?</b> thì <b>3 × ? = 12</b>.',
+      tip: 'Chia là <b>chia đều</b>. Muốn tính nhanh, nghĩ ngược bảng nhân: <b>12 : 3 = ?</b> thì <b>3 × ? = 12</b>. Gặp <b>a : b + c</b> thì tính <b>chia trước</b>!',
       example() {
         const t = pick([2, 3, 4, 5]), q = rand(2, 9), n = t * q;
         return { eq: `${n} : ${t}`, ans: q, steps: [
@@ -1771,6 +1811,20 @@ body.in-session .top,body.in-session .nav{display:none}
       },
     },
     gen(l) {
+      if (l >= 4) {
+        const t = pick([2, 3, 4, 5]), q = rand(3, 10), n = t * q;
+        if (rand(0, 1)) {
+          const c = rand(14, 48);
+          return { prompt: eqline(`${n} : ${t} + ${c} = ${slot}`), answer: q + c, min: 1, max: 100,
+            say: `${n} chia ${t} cộng ${c} bằng bao nhiêu`,
+            hint: `Tính phép chia trước: ${n} : ${t} = ${q}. Sau đó cộng thêm ${c}: ${q} + ${c}.`,
+            explain: `${n} : ${t} = ${q}; ${q} + ${c} = ${q + c}` };
+        }
+        return { prompt: eqline(`${slot} : ${t} = ${q}`), answer: n, min: 2, max: 60,
+          say: `Số nào chia ${t} bằng ${q}`,
+          hint: `Muốn tìm số bị chia, lấy thương nhân với số chia: ${q} × ${t}.`,
+          explain: `${q} × ${t} = ${n} nên ${n} : ${t} = ${q}` };
+      }
       const t = l === 1 ? 2 : l === 2 ? pick([2, 5]) : pick([2, 3, 4, 5]), q = rand(1, 10), n = t * q;
       return { prompt: eqline(`${n} : ${t} = ${slot}`), answer: q, min: 1, max: 12, say: `${n} chia ${t} bằng bao nhiêu`,
         hint: `Nghĩ ngược bảng nhân: ${t} × ? = ${n}. Đếm nhảy ${t}: ${Array.from({ length: q }, (_, i) => t * (i + 1)).join(', ')}.`, explain: `${t} × ${q} = ${n} nên ${n} : ${t} = ${q}` };
@@ -1909,6 +1963,30 @@ body.in-session .top,body.in-session .nav{display:none}
   }
   TV.wordProblem = problem;
 
+  function hardWordProblem() {
+    const [n1, n2] = shuffle(NAMES), it = pick(ITEMS), u = `${it.c} ${it.n}`;
+    const k = pick(['two_mul_add', 'two_add_sub', 'kg', 'lit', 'len']);
+    if (k === 'two_mul_add') {
+      const a = pick([2, 3, 4, 5]), b = rand(3, 8), c = rand(5, 19);
+      return mk(`${n1} có ${b} hộp, mỗi hộp có ${a} ${u}. ${n2} cho ${n1} thêm ${c} ${u} nữa. Hỏi ${n1} có tất cả bao nhiêu ${u}?`, '×,+', `${a} × ${b} + ${c}`, a * b + c, `Bước 1: tính số ${it.n} trong ${b} hộp (${a} × ${b} = ${a * b}). Bước 2: cộng thêm ${c}.`);
+    }
+    if (k === 'two_add_sub') {
+      const a = rand(28, 55), b = rand(15, 29), c = rand(12, 24);
+      return mk(`Cửa hàng có ${a} ${u}. Buổi sáng nhập thêm ${b} ${u}, buổi chiều bán đi ${c} ${u}. Hỏi cửa hàng còn lại bao nhiêu ${u}?`, '+,−', `${a} + ${b} − ${c}`, a + b - c, `Bước 1: lấy ${a} + ${b} = ${a + b}. Bước 2: trừ số đã bán ${c}.`);
+    }
+    if (k === 'kg') {
+      const a = rand(26, 58), b = rand(14, 29);
+      return mk(`Bao gạo thứ nhất nặng ${a} kg. Bao gạo thứ hai nhẹ hơn bao thứ nhất ${b} kg. Hỏi bao gạo thứ hai nặng bao nhiêu kg?`, '−', `${a} − ${b}`, a - b, 'Từ khóa “nhẹ hơn” → dùng phép trừ.');
+    }
+    if (k === 'lit') {
+      const a = rand(18, 45), b = rand(15, 38);
+      return mk(`Can thứ nhất đựng ${a} lít dầu. Can thứ hai đựng nhiều hơn can thứ nhất ${b} lít dầu. Hỏi can thứ hai đựng bao nhiêu lít dầu?`, '+', `${a} + ${b}`, a + b, 'Từ khóa “nhiều hơn” → dùng phép cộng.');
+    }
+    const a = rand(3, 7), b = rand(15, 35);
+    return mk(`Đoạn dây thứ nhất dài ${a} dm, đoạn dây thứ hai dài ${b} cm. Hỏi cả hai đoạn dây dài tất cả bao nhiêu cm?`, '+', `${a * 10} + ${b}`, a * 10 + b, `Đổi đơn vị trước: ${a} dm = ${a * 10} cm. Sau đó cộng ${a * 10} + ${b}.`);
+  }
+  TV.hardWordProblem = hardWordProblem;
+
   const fakeExprs = (p) => {
     const m = p.expr.match(/(\d+) (.) (\d+)/), a = +m[1], b = +m[3], set = new Set([p.expr]);
     [`${a} + ${b}`, `${Math.max(a, b)} − ${Math.min(a, b)}`, `${a} × ${b}`, `${b} + ${a + 1}`].forEach((e) => set.size < 4 && set.add(e));
@@ -1916,11 +1994,11 @@ body.in-session .top,body.in-session .nav{display:none}
   };
 
   TV.registerTopic({
-    id: 'g2-word', grade: 2, unit: 'g2-loivan', title: 'Giải toán có lời văn', icon: '📖', sticker: '🦜',
-    desc: 'Đọc kỹ đề, gạch từ khóa, chọn phép tính đúng.',
+    id: 'g2-word', grade: 2, unit: 'g2-loivan', title: 'Giải toán có lời văn', icon: '📖', sticker: '🦜', levels: 4,
+    desc: 'Từ cơ bản đến toán lời văn 2 bước & đổi đơn vị cuối kì.',
     parentTip: 'Cùng bé đọc đề to 2 lần, gạch chân từ khóa, hỏi "đề cho gì? hỏi gì?" trước khi tính.',
     lesson: {
-      tip: 'Đọc kỹ 4 bước: <b>1.</b> Đọc đề &nbsp; <b>2.</b> Gạch từ khóa &nbsp; <b>3.</b> Chọn phép tính &nbsp; <b>4.</b> Tính và kiểm tra.',
+      tip: 'Đọc kỹ 4 bước: <b>1.</b> Đọc đề &nbsp; <b>2.</b> Gạch từ khóa (chú ý đơn vị dm/cm, kg, lít!) &nbsp; <b>3.</b> Chọn phép tính &nbsp; <b>4.</b> Tính và kiểm tra.',
       example() {
         const p = problem(2);
         return { eq: 'Bài toán', ans: `${p.expr} = ${p.ans}`, steps: [
@@ -1932,11 +2010,390 @@ body.in-session .top,body.in-session .nav{display:none}
       },
     },
     gen(l) {
+      if (l >= 4) {
+        const p = hardWordProblem();
+        return { prompt: `<div class="wtext">${p.t}</div>`, answer: p.ans, min: 1, max: 150, say: p.t, hint: p.clue, explain: `${p.expr} = ${p.ans}` };
+      }
       const p = problem(l);
       if (l >= 2 && rand(0, 2) === 0) {
         return { prompt: `<div class="wtext">${p.t}</div><div class="qtext">Bài toán này giải bằng phép tính nào?</div>`, answer: p.expr, choices: fakeExprs(p), say: p.t + ' Bài toán này giải bằng phép tính nào?', hint: p.clue, explain: `${p.expr} = ${p.ans}` };
       }
       return { prompt: `<div class="wtext">${p.t}</div>`, answer: p.ans, min: 0, max: 100, say: p.t, hint: `${p.clue} Phép tính: ${p.expr}.`, explain: `${p.expr} = ${p.ans}` };
+    },
+  });
+})();
+
+</script>
+<script>
+/* ===== LỚP 2 – ĐẤU TRƯỜNG CUỐI KÌ (Ôn thi Cuối HK1 & Cuối HK2) =====
+   5 chuyên đề nâng cao tính nhẩm & bám sát đề kiểm tra cuối học kì GDPT 2018:
+   1. Tính nhẩm 2 bước (cộng/trừ liên tiếp, nhân/chia kết hợp)
+   2. Tính nhanh thuận tiện (gom tròn chục, bù trừ, tròn trăm)
+   3. Số đến 1000 & Cộng trừ trong 1000 (trọng tâm Cuối HK2)
+   4. Tìm số chưa biết (X) & So sánh biểu thức
+   5. Đề thi tổng hợp Cuối HK1 & Cuối HK2 (10 câu) */
+(function () {
+  'use strict';
+  const { rand, pick, shuffle } = TV;
+  const slot = '<span class="slot">?</span>';
+  const eqline = (s) => `<div class="eqline">${s}</div>`;
+
+  TV.registerUnit({
+    id: 'g2-cuoiki', grade: 2, title: 'Đấu Trường Cuối Kì', icon: '🏆', color: 'orange',
+    desc: 'Tính nhẩm nâng cao, tính nhanh thuận tiện & ôn thi Cuối HK1 – HK2',
+  });
+
+  /* ===== 1. Tính nhẩm 2 bước ===== */
+  function genChain(l) {
+    if (l === 1) {
+      const a = rand(25, 55), b = rand(12, 28), c = rand(10, Math.min(25, a + b - 5));
+      const ans = a + b - c;
+      return { prompt: eqline(`${a} + ${b} − ${c} = ${slot}`), answer: ans, min: 1, max: 100,
+        say: `${a} cộng ${b} trừ ${c} bằng bao nhiêu`,
+        hint: `Tính từ trái sang phải: ${a} + ${b} = ${a + b}. Sau đó lấy ${a + b} − ${c}.`,
+        explain: `${a} + ${b} = ${a + b}; ${a + b} − ${c} = ${ans}` };
+    }
+    if (l === 2) {
+      const a = rand(52, 95), b = rand(18, 45), c = rand(12, 34);
+      const ans = a - b + c;
+      return { prompt: eqline(`${a} − ${b} + ${c} = ${slot}`), answer: ans, min: 1, max: 120,
+        say: `${a} trừ ${b} cộng ${c} bằng bao nhiêu`,
+        hint: `Tính từ trái sang phải: ${a} − ${b} = ${a - b}. Rồi cộng thêm ${c}: ${a - b} + ${c}.`,
+        explain: `${a} − ${b} = ${a - b}; ${a - b} + ${c} = ${ans}` };
+    }
+    if (l === 3) {
+      const t = pick([2, 3, 4, 5]), m = rand(3, 9), p = t * m;
+      if (rand(0, 1)) {
+        const c = rand(15, 48);
+        return { prompt: eqline(`${t} × ${m} + ${c} = ${slot}`), answer: p + c, min: 1, max: 120,
+          say: `${t} nhân ${m} cộng ${c} bằng bao nhiêu`,
+          hint: `Nhớ quy tắc: nhân trước, cộng sau! ${t} × ${m} = ${p}, rồi ${p} + ${c}.`,
+          explain: `${t} × ${m} = ${p}; ${p} + ${c} = ${p + c}` };
+      }
+      const c = rand(6, Math.max(7, p - 4));
+      return { prompt: eqline(`${t} × ${m} − ${c} = ${slot}`), answer: p - c, min: 1, max: 90,
+        say: `${t} nhân ${m} trừ ${c} bằng bao nhiêu`,
+        hint: `Nhân trước, trừ sau! ${t} × ${m} = ${p}, rồi ${p} − ${c}.`,
+        explain: `${t} × ${m} = ${p}; ${p} − ${c} = ${p - c}` };
+    }
+    // Mức 4: chia + cộng/trừ, hoặc cộng + nhân, hoặc trừ có nhớ 2 bước
+    const mode = pick(['div_add', 'add_mul', 'sub_mul']);
+    if (mode === 'div_add') {
+      const t = pick([2, 3, 4, 5]), q = rand(3, 10), n = t * q, c = rand(18, 56);
+      return { prompt: eqline(`${n} : ${t} + ${c} = ${slot}`), answer: q + c, min: 1, max: 100,
+        say: `${n} chia ${t} cộng ${c} bằng bao nhiêu`,
+        hint: `Chia trước, cộng sau! ${n} : ${t} = ${q}, rồi ${q} + ${c}.`,
+        explain: `${n} : ${t} = ${q}; ${q} + ${c} = ${q + c}` };
+    }
+    const t = pick([3, 4, 5]), m = rand(4, 9), p = t * m;
+    if (mode === 'add_mul') {
+      const c = rand(18, 55);
+      return { prompt: eqline(`${c} + ${t} × ${m} = ${slot}`), answer: c + p, min: 10, max: 120,
+        say: `${c} cộng ${t} nhân ${m} bằng bao nhiêu`,
+        hint: `Cẩn thận kẻo nhầm! Phải tính phép nhân trước: ${t} × ${m} = ${p}, rồi mới cộng ${c} + ${p}.`,
+        explain: `${t} × ${m} = ${p}; ${c} + ${p} = ${c + p}` };
+    }
+    const c = rand(p + 12, Math.min(99, p + 55));
+    return { prompt: eqline(`${c} − ${t} × ${m} = ${slot}`), answer: c - p, min: 1, max: 95,
+      say: `${c} trừ ${t} nhân ${m} bằng bao nhiêu`,
+      hint: `Tính phép nhân trước: ${t} × ${m} = ${p}. Sau đó lấy ${c} − ${p}.`,
+      explain: `${t} × ${m} = ${p}; ${c} − ${p} = ${c - p}` };
+  }
+
+  TV.registerTopic({
+    id: 'g2-chain', grade: 2, unit: 'g2-cuoiki', title: 'Tính nhẩm 2 bước', icon: '⚡', sticker: '🐆', levels: 4,
+    desc: 'Chuỗi cộng trừ có nhớ & biểu thức nhân/chia kết hợp cuối kì.',
+    parentTip: 'Nhắc bé quy tắc vàng: chỉ có cộng trừ thì tính từ trái sang phải; có nhân hoặc chia thì luôn tính nhân/chia trước.',
+    lesson: {
+      tip: 'Ghi nhớ 2 quy tắc vàng: <b>1)</b> Chỉ có + và − thì tính <b>từ trái sang phải</b>. <b>2)</b> Có × hoặc : thì luôn tính <b>nhân, chia trước</b> rồi mới cộng, trừ!',
+      example() {
+        const t = pick([3, 4, 5]), m = rand(4, 8), p = t * m, c = rand(16, 38);
+        return { eq: `${c} + ${t} × ${m}`, ans: c + p, steps: [
+          { t: `Có phép cộng và phép nhân → tính <b>phép nhân trước</b>: ${t} × ${m}.`, v: `<div class="hint-t" style="font-size:1.7rem">${c} + <b style="color:var(--orange-d)">(${t} × ${m})</b></div>` },
+          { t: `${t} × ${m} = <b>${p}</b>.`, v: TV.groups(t, m) + `<div class="hint-t">${t} × ${m} = ${p}</div>` },
+          { t: `Cộng tiếp với ${c}: ${c} + ${p} = <b>${c + p}</b> 🎉`, v: `<div class="hint-t" style="font-size:1.8rem">${c} + ${p} = ${c + p}</div>` },
+        ] };
+      },
+    },
+    gen: genChain,
+  });
+
+  /* ===== 2. Tính nhanh thuận tiện (Gom tròn chục / Bù trừ / Tròn trăm) ===== */
+  function genFast100(l) {
+    if (l === 1) {
+      const u = rand(2, 8), a = rand(1, 3) * 10 + u, c = rand(1, 3) * 10 + (10 - u), b = rand(11, 29);
+      return { prompt: eqline(`${a} + ${b} + ${c} = ${slot}`), answer: a + b + c, min: 10, max: 130,
+        say: `Tính nhanh ${a} cộng ${b} cộng ${c}`,
+        hint: `Gom 2 số cộng lại tròn chục: ${a} + ${c} = ${a + c}, rồi cộng ${b}: ${a + c} + ${b}.`,
+        explain: `(${a} + ${c}) + ${b} = ${a + c} + ${b} = ${a + b + c}` };
+    }
+    if (l === 2) {
+      if (rand(0, 1)) {
+        const a = rand(24, 67), ten = pick([20, 30, 40]), d = pick([1, 2]), b = ten - d;
+        return { prompt: eqline(`${a} + ${b} = ${slot}`), answer: a + b, min: 20, max: 120,
+          say: `Tính nhẩm nhanh ${a} cộng ${b}`,
+          hint: `Mẹo bù trừ: ${b} = ${ten} − ${d}. Lấy ${a} + ${ten} = ${a + ten}, rồi trừ đi ${d}.`,
+          explain: `${a} + ${ten} − ${d} = ${a + b}` };
+      }
+      const a = rand(53, 94), ten = pick([20, 30, 40]), d = pick([1, 2]), b = ten - d;
+      return { prompt: eqline(`${a} − ${b} = ${slot}`), answer: a - b, min: 10, max: 90,
+        say: `Tính nhẩm nhanh ${a} trừ ${b}`,
+        hint: `Mẹo bù trừ: trừ ${ten} trước rồi cộng trả lại ${d}! ${a} − ${ten} = ${a - ten}, rồi + ${d}.`,
+        explain: `${a} − ${ten} + ${d} = ${a - b}` };
+    }
+    if (l === 3) {
+      const u1 = rand(2, 8), u2 = rand(2, 8);
+      const a = rand(1, 2) * 10 + u1, c = rand(1, 2) * 10 + (10 - u1);
+      const b = rand(1, 2) * 10 + u2, d = rand(1, 2) * 10 + (10 - u2);
+      const ans = a + b + c + d;
+      return { prompt: eqline(`${a} + ${b} + ${c} + ${d} = ${slot}`), answer: ans, min: 30, max: 180,
+        say: `Tính nhanh ${a} cộng ${b} cộng ${c} cộng ${d}`,
+        hint: `Gom thành 2 cặp tròn chục: (${a} + ${c} = ${a + c}) và (${b} + ${d} = ${b + d}). Rồi cộng ${a + c} + ${b + d}!`,
+        explain: `(${a} + ${c}) + (${b} + ${d}) = ${a + c} + ${b + d} = ${ans}` };
+    }
+    // Mức 4: tính nhanh tròn trăm (Cuối HK2)
+    if (rand(0, 1)) {
+      const t = rand(2, 8) * 10, a = rand(1, 4) * 100 + t, c = rand(1, 3) * 100 + (100 - t), b = rand(1, 2) * 100 + rand(1, 9) * 10;
+      const ans = a + b + c;
+      return { prompt: eqline(`${a} + ${b} + ${c} = ${slot}`), answer: ans, min: 100, max: 1000,
+        say: `Tính nhanh ${a} cộng ${b} cộng ${c}`,
+        hint: `Gom cặp tròn trăm: ${a} + ${c} = ${a + c}. Sau đó cộng thêm ${b}: ${a + c} + ${b}.`,
+        explain: `(${a} + ${c}) + ${b} = ${a + c} + ${b} = ${ans}` };
+    }
+    const a = rand(215, 685), b = pick([99, 199, 299]), ten = b + 1;
+    return { prompt: eqline(`${a} + ${b} = ${slot}`), answer: a + b, min: 200, max: 1000,
+      say: `Tính nhẩm nhanh ${a} cộng ${b}`,
+      hint: `Mẹo làm tròn trăm: ${b} gần bằng ${ten}. Lấy ${a} + ${ten} = ${a + ten}, rồi bớt 1!`,
+      explain: `${a} + ${ten} − 1 = ${a + b}` };
+  }
+
+  TV.registerTopic({
+    id: 'g2-fast100', grade: 2, unit: 'g2-cuoiki', title: 'Tính nhanh thuận tiện', icon: '🚀', sticker: '🦅', levels: 4,
+    desc: 'Gom cặp tròn chục, tròn trăm & mẹo bù trừ chuẩn đề thi cuối kì.',
+    parentTip: 'Khi thấy số tận cùng 9 (19, 29, 99...), dạy bé cộng/trừ số tròn rồi bù 1 — cực nhanh và ít sai.',
+    lesson: {
+      tip: '2 tuyệt chiêu tính siêu nhanh: <b>1) Gom cặp tròn chục/trăm</b> (đầu + cuối = 40, 100...). <b>2) Mẹo bù trừ</b>: cộng 29 thì <b>cộng 30 rồi trừ 1</b>; trừ 29 thì <b>trừ 30 rồi cộng 1</b>!',
+      example() {
+        const u = rand(2, 8), a = rand(1, 3) * 10 + u, c = rand(1, 3) * 10 + (10 - u), b = rand(13, 27);
+        return { eq: `${a} + ${b} + ${c}`, ans: a + b + c, steps: [
+          { t: `Tìm 2 số có hàng đơn vị cộng lại bằng 10: <b>${a}</b> và <b>${c}</b> (${u} + ${10 - u} = 10).`, v: `<div class="hint-t" style="font-size:1.7rem"><b style="color:var(--orange-d)">${a}</b> + ${b} + <b style="color:var(--orange-d)">${c}</b></div>` },
+          { t: `Gom cặp tròn chục trước: ${a} + ${c} = <b>${a + c}</b>.`, v: `<div class="hint-t" style="font-size:1.7rem">(${a} + ${c}) = <b>${a + c}</b></div>` },
+          { t: `Cộng nốt số còn lại: ${a + c} + ${b} = <b>${a + b + c}</b> 🎉`, v: `<div class="hint-t" style="font-size:1.8rem">${a + c} + ${b} = ${a + b + c}</div>` },
+        ] };
+      },
+    },
+    gen: genFast100,
+  });
+
+  /* ===== 3. Số đến 1000 & Cộng trừ trong 1000 (Trọng tâm Cuối HK2 Lớp 2) ===== */
+  function genNum1000(l) {
+    if (l === 1) {
+      if (rand(0, 1)) {
+        const h = rand(1, 9), t = rand(0, 9), u = rand(0, 9), n = h * 100 + t * 10 + u;
+        return { prompt: `<div class="wtext">Số gồm <b>${h} trăm, ${t} chục và ${u} đơn vị</b> viết là gì?</div>`, answer: n, min: 100, max: 999,
+          say: `Số gồm ${h} trăm, ${t} chục và ${u} đơn vị viết là gì`,
+          hint: `Ghép lần lượt chữ số hàng trăm (${h}), hàng chục (${t}), hàng đơn vị (${u}).`,
+          explain: `${h} trăm ${t} chục ${u} đơn vị là ${n}` };
+      }
+      const a = rand(1, 6) * 100 + rand(1, 8) * 10, b = rand(1, 3) * 100 + rand(1, 9 - Math.floor((a % 100) / 10)) * 10;
+      const ans = a + b;
+      return { prompt: eqline(`${a} + ${b} = ${slot}`), answer: ans, min: 100, max: 1000,
+        say: `${a} cộng ${b} bằng bao nhiêu`,
+        hint: `Cộng hàng trăm với trăm (${Math.floor(a / 100) * 100} + ${Math.floor(b / 100) * 100}), rồi cộng hàng chục (${a % 100} + ${b % 100}).`,
+        explain: `${a} + ${b} = ${ans}` };
+    }
+    if (l === 2) {
+      const ah = rand(4, 9), bh = rand(1, ah - 1), at = rand(2, 9), bt = rand(1, at), au = rand(1, 9), bu = rand(0, au);
+      const a = ah * 100 + at * 10 + au, b = bh * 100 + bt * 10 + bu;
+      if (rand(0, 1)) {
+        return { prompt: eqline(`${a} − ${b} = ${slot}`), answer: a - b, min: 10, max: 999,
+          say: `${a} trừ ${b} bằng bao nhiêu`,
+          hint: `Trừ từng hàng: trăm (${ah}−${bh}=${ah - bh}), chục (${at}−${bt}=${at - bt}), đơn vị (${au}−${bu}=${au - bu}).`,
+          explain: `${a} − ${b} = ${a - b}` };
+      }
+      const c1 = rand(1, 4) * 100 + rand(1, 5) * 10 + rand(1, 4), c2 = rand(1, 4) * 100 + rand(1, 4) * 10 + rand(1, 5);
+      return { prompt: eqline(`${c1} + ${c2} = ${slot}`), answer: c1 + c2, min: 100, max: 999,
+        say: `${c1} cộng ${c2} bằng bao nhiêu`,
+        hint: `Cộng từng hàng từ trăm, chục đến đơn vị rồi gộp lại.`,
+        explain: `${c1} + ${c2} = ${c1 + c2}` };
+    }
+    if (l === 3) {
+      // Cộng/trừ tròn chục có nhớ qua trăm: 460 + 370, 820 - 350
+      if (rand(0, 1)) {
+        const at = rand(4, 9), bt = rand(10 - at, 9), ah = rand(1, 5), bh = rand(1, 8 - ah);
+        const a = ah * 100 + at * 10, b = bh * 100 + bt * 10;
+        return { prompt: eqline(`${a} + ${b} = ${slot}`), answer: a + b, min: 200, max: 1000,
+          say: `${a} cộng ${b} bằng bao nhiêu`,
+          hint: `Cộng trăm: ${(ah + bh) * 100}. Cộng chục: ${at * 10} + ${bt * 10} = ${(at + bt) * 10}. Gộp lại: ${(ah + bh) * 100} + ${(at + bt) * 10}.`,
+          explain: `${(ah + bh) * 100} + ${(at + bt) * 10} = ${a + b}` };
+      }
+      const ah = rand(4, 9), bh = rand(1, ah - 2), at = rand(1, 6), bt = rand(at + 1, 9);
+      const a = ah * 100 + at * 10, b = bh * 100 + bt * 10;
+      return { prompt: eqline(`${a} − ${b} = ${slot}`), answer: a - b, min: 50, max: 900,
+        say: `${a} trừ ${b} bằng bao nhiêu`,
+        hint: `Trừ trăm trước: ${a} − ${bh * 100} = ${a - bh * 100}. Rồi trừ ${bt * 10}: ${a - bh * 100} − ${bt * 10}.`,
+        explain: `${a} − ${bh * 100} = ${a - bh * 100}; ${a - bh * 100} − ${bt * 10} = ${a - b}` };
+    }
+    // Mức 4: Cộng/trừ có nhớ đầy đủ 3 chữ số trong 1000 (chuẩn điểm 10 cuối HK2)
+    if (rand(0, 1)) {
+      const a = rand(145, 589), b = rand(126, 999 - a);
+      const ah = Math.floor(a / 100) * 100, bh = Math.floor(b / 100) * 100;
+      return { prompt: eqline(`${a} + ${b} = ${slot}`), answer: a + b, min: 200, max: 1000,
+        say: `${a} cộng ${b} bằng bao nhiêu`,
+        hint: `Cộng trăm (${ah} + ${bh} = ${ah + bh}), rồi cộng hai chữ số cuối (${a % 100} + ${b % 100} = ${(a % 100) + (b % 100)}). Gộp lại!`,
+        explain: `${ah + bh} + ${(a % 100) + (b % 100)} = ${a + b}` };
+    }
+    const a = rand(420, 960), b = rand(135, a - 110);
+    const bh = Math.floor(b / 100) * 100, rest = b % 100;
+    return { prompt: eqline(`${a} − ${b} = ${slot}`), answer: a - b, min: 50, max: 900,
+      say: `${a} trừ ${b} bằng bao nhiêu`,
+      hint: `Trừ hàng trăm trước: ${a} − ${bh} = ${a - bh}. Sau đó trừ tiếp ${rest}: ${a - bh} − ${rest}.`,
+      explain: `${a} − ${bh} = ${a - bh}; ${a - bh} − ${rest} = ${a - b}` };
+  }
+
+  TV.registerTopic({
+    id: 'g2-num1000', grade: 2, unit: 'g2-cuoiki', title: 'Tính nhẩm trong 1000', icon: '💯', sticker: '🐳', levels: 4,
+    desc: 'Số 3 chữ số & cộng trừ có nhớ trong 1000 (trọng tâm Cuối HK2).',
+    parentTip: 'Chương trình lớp 2 HK2 học số đến 1000. Tập cho bé tách trăm trước rồi mới xử lý phần chục–đơn vị.',
+    lesson: {
+      tip: 'Với số đến <b>1000</b>: tách <b>hàng trăm</b> tính trước, rồi tính 2 chữ số cuối và gộp lại. Ví dụ <b>460 + 370</b> = 700 + 130 = <b>830</b>!',
+      example() {
+        const a = 460, b = 370;
+        return { eq: `${a} + ${b}`, ans: 830, steps: [
+          { t: `Tách trăm và chục: ${a} = 400 + 60; ${b} = 300 + 70.`, v: `<div class="hint-t" style="font-size:1.5rem">400 + 60 &nbsp;|&nbsp; 300 + 70</div>` },
+          { t: `Cộng hàng trăm: 400 + 300 = <b>700</b>.`, v: `<div class="hint-t" style="font-size:1.7rem">400 + 300 = <b>700</b></div>` },
+          { t: `Cộng hàng chục: 60 + 70 = <b>130</b>.`, v: `<div class="hint-t" style="font-size:1.7rem">60 + 70 = <b>130</b></div>` },
+          { t: `Gộp lại: 700 + 130 = <b>830</b> 🎉`, v: `<div class="hint-t" style="font-size:1.9rem">700 + 130 = <b>830</b></div>` },
+        ] };
+      },
+    },
+    gen: genNum1000,
+  });
+
+  /* ===== 4. Tìm thành phần chưa biết (X) & So sánh biểu thức ===== */
+  function genXFind(l) {
+    if (l === 1) {
+      const a = rand(18, 48), b = rand(15, 45), sum = a + b;
+      return rand(0, 1)
+        ? { prompt: eqline(`${slot} + ${b} = ${sum}`), answer: a, min: 1, max: 99, say: `Số nào cộng ${b} bằng ${sum}`,
+            hint: `Tìm số hạng chưa biết = Tổng − Số hạng đã biết: ${sum} − ${b}.`, explain: `${sum} − ${b} = ${a}` }
+        : { prompt: eqline(`${sum} − ${slot} = ${a}`), answer: b, min: 1, max: 99, say: `${sum} trừ số nào bằng ${a}`,
+            hint: `Tìm số trừ = Số bị trừ − Hiệu: ${sum} − ${a}.`, explain: `${sum} − ${a} = ${b}` };
+    }
+    if (l === 2) {
+      if (rand(0, 1)) {
+        const b = rand(17, 46), c = rand(18, 48), a = b + c;
+        return { prompt: eqline(`${slot} − ${b} = ${c}`), answer: a, min: 20, max: 100, say: `Số nào trừ ${b} bằng ${c}`,
+          hint: `Tìm số bị trừ = Hiệu + Số trừ: ${c} + ${b}.`, explain: `${c} + ${b} = ${a}` };
+      }
+      const t = pick([2, 3, 4, 5]), q = rand(3, 10), p = t * q;
+      return rand(0, 1)
+        ? { prompt: eqline(`${t} × ${slot} = ${p}`), answer: q, min: 1, max: 12, say: `${t} nhân bao nhiêu bằng ${p}`,
+            hint: `Tìm thừa số = Tích : Thừa số đã biết: ${p} : ${t}.`, explain: `${p} : ${t} = ${q}` }
+        : { prompt: eqline(`${slot} : ${t} = ${q}`), answer: p, min: 2, max: 60, say: `Số nào chia ${t} bằng ${q}`,
+            hint: `Tìm số bị chia = Thương × Số chia: ${q} × ${t}.`, explain: `${q} × ${t} = ${p}` };
+    }
+    if (l === 3) {
+      // So sánh hai biểu thức cộng/trừ/nhân (rất hay gặp trong đề cuối kì)
+      const kind = pick(['addsub', 'mul']);
+      let lTxt, rTxt, lv, rv;
+      if (kind === 'addsub') {
+        const a = rand(24, 58), b = rand(16, 39); lv = a + b; lTxt = `${a} + ${b}`;
+        const d = rand(18, 42), c = Math.min(99, lv + d + pick([-3, -1, 0, 1, 3])); rv = c - d; rTxt = `${c} − ${d}`;
+      } else {
+        const a = pick([2, 3, 4, 5]), b = rand(3, 9); lv = a * b; lTxt = `${a} × ${b}`;
+        const c = pick([2, 3, 4, 5]), d = rand(3, 9); rv = c * d; rTxt = `${c} × ${d}`;
+      }
+      const ans = lv > rv ? '>' : lv < rv ? '<' : '=';
+      return { prompt: `<div class="cmp sm-cmp"><b>${lTxt}</b>${slot}<b>${rTxt}</b></div>`, answer: ans, choices: ['<', '=', '>'], noShuffle: true,
+        say: `So sánh ${TV.mathToVi(lTxt)} và ${TV.mathToVi(rTxt)}`,
+        hint: `Tính từng vế trước: vế trái ${lTxt} = ${lv}; vế phải ${rTxt} = ${rv}. Rồi so sánh ${lv} và ${rv}!`,
+        explain: `${lTxt} = ${lv}; ${rTxt} = ${rv} → ${lv} ${ans} ${rv}` };
+    }
+    // Mức 4: Tìm X nâng cao (2 vế) hoặc so sánh biểu thức 1000
+    if (rand(0, 1)) {
+      const a = rand(16, 42), c = rand(25, 48), d = rand(14, 35), right = c + d, x = right - a;
+      if (x > 5) {
+        return { prompt: eqline(`${slot} + ${a} = ${c} + ${d}`), answer: x, min: 1, max: 100,
+          say: `Số nào cộng ${a} bằng ${c} cộng ${d}`,
+          hint: `Bước 1: tính vế phải ${c} + ${d} = ${right}. Bước 2: tìm số cần tìm = ${right} − ${a}.`,
+          explain: `${c} + ${d} = ${right}; ${right} − ${a} = ${x}` };
+      }
+    }
+    const a = rand(2, 5) * 100 + rand(1, 8) * 10, b = rand(1, 3) * 100 + rand(1, 8) * 10, lv = a + b;
+    const d = rand(1, 3) * 100, c = lv + d + pick([-20, 0, 20]), rv = c - d;
+    const ans = lv > rv ? '>' : lv < rv ? '<' : '=';
+    return { prompt: `<div class="cmp sm-cmp"><b>${a} + ${b}</b>${slot}<b>${c} − ${d}</b></div>`, answer: ans, choices: ['<', '=', '>'], noShuffle: true,
+      say: `So sánh ${a} cộng ${b} và ${c} trừ ${d}`,
+      hint: `Tính vế trái: ${a} + ${b} = ${lv}. Tính vế phải: ${c} − ${d} = ${rv}. So sánh ${lv} và ${rv}.`,
+      explain: `${lv} ${ans} ${rv}` };
+  }
+
+  TV.registerTopic({
+    id: 'g2-xfind', grade: 2, unit: 'g2-cuoiki', title: 'Tìm X & So sánh biểu thức', icon: '🔍', sticker: '🦄', levels: 4,
+    desc: 'Tìm số bị trừ, số chia & so sánh 2 biểu thức (hay ra thi cuối kì).',
+    parentTip: 'Dạy bé luôn tính gọn vế đã biết đầy đủ trước, rồi mới tìm X hoặc điền dấu >, <, =.',
+    lesson: {
+      tip: 'Gặp <b>tìm số chưa biết</b> hay <b>so sánh hai biểu thức</b>: hãy <b>tính gọn từng vế</b> trước, rồi dùng phép tính ngược (+ ↔ −, × ↔ :) để tìm ra đáp án!',
+      example() {
+        return { eq: `? + 27 = 35 + 18`, ans: 26, steps: [
+          { t: `Tính vế phải trước: 35 + 18 = <b>53</b>.`, v: `<div class="hint-t" style="font-size:1.7rem">? + 27 = <b>53</b></div>` },
+          { t: `Tìm số hạng chưa biết: lấy tổng trừ số đã biết: <b>53 − 27</b>.`, v: `<div class="hint-t" style="font-size:1.7rem">53 − 27</div>` },
+          { t: `53 − 27 = <b>26</b> 🎉 Kiểm tra: 26 + 27 = 53.`, v: `<div class="hint-t" style="font-size:1.9rem">26 + 27 = 53</div>` },
+        ] };
+      },
+    },
+    gen: genXFind,
+  });
+
+  /* ===== 5. Đề thi tổng hợp Cuối HK1 & Cuối HK2 (10 câu) ===== */
+  function genUnitConv() {
+    const k = pick(['dm_cm', 'm_cm', 'km_m', 'day_h', 'week_d']);
+    if (k === 'dm_cm') { const a = rand(2, 8), b = rand(1, 9); return { prompt: `<div class="eqline">${a} dm ${b} cm = ${slot} cm</div>`, answer: a * 10 + b, min: 10, max: 100, say: `${a} đề-xi-mét ${b} xăng-ti-mét bằng bao nhiêu xăng-ti-mét`, hint: `Đổi ${a} dm = ${a * 10} cm, rồi cộng thêm ${b} cm.`, explain: `${a * 10} + ${b} = ${a * 10 + b} cm` }; }
+    if (k === 'm_cm') { const a = rand(1, 5), b = rand(1, 9) * 10; return { prompt: `<div class="eqline">${a} m ${b} cm = ${slot} cm</div>`, answer: a * 100 + b, min: 100, max: 650, say: `${a} mét ${b} xăng-ti-mét bằng bao nhiêu xăng-ti-mét`, hint: `Đổi ${a} m = ${a * 100} cm, rồi cộng ${b} cm.`, explain: `${a * 100} + ${b} = ${a * 100 + b} cm` }; }
+    if (k === 'km_m') { return { prompt: `<div class="eqline">1 km = ${slot} m</div>`, answer: 1000, choices: [10, 100, 500, 1000], say: '1 ki-lô-mét bằng bao nhiêu mét', hint: 'Nhớ bảng đơn vị đo độ dài lớp 2 HK2: 1 km = 1000 m.', explain: '1 km = 1000 m' }; }
+    if (k === 'day_h') { return { prompt: `<div class="wtext">Một ngày có <b>24 giờ</b>. Vậy <b>2 ngày</b> có bao nhiêu giờ?</div>`, answer: 48, choices: [24, 36, 48, 60], say: 'Một ngày có 24 giờ. Vậy 2 ngày có bao nhiêu giờ', hint: 'Lấy 24 + 24 = 48 giờ.', explain: '24 + 24 = 48 giờ' }; }
+    const w = rand(2, 4);
+    return { prompt: `<div class="wtext">Một tuần lễ có <b>7 ngày</b>. Vậy <b>${w} tuần lễ</b> có bao nhiêu ngày?</div>`, answer: w * 7, min: 7, max: 35, say: `Một tuần lễ có 7 ngày. Vậy ${w} tuần lễ có bao nhiêu ngày`, hint: `Cộng ${w} lần số 7: ${Array(w).fill(7).join(' + ')}.`, explain: `${w} × 7 = ${w * 7} ngày` };
+  }
+
+  TV.registerTopic({
+    id: 'g2-exam', grade: 2, unit: 'g2-cuoiki', title: 'Đề thi Cuối Kì (10 câu)', icon: '📝', sticker: '🏆', levels: 4, sessionLen: 10,
+    desc: 'Mức 1–2: Đề Cuối HK1 · Mức 3–4: Đề Cuối HK2 tổng hợp đầy đủ.',
+    parentTip: 'Mỗi tuần cho bé làm 1–2 đề 10 câu. Nếu sai 3 lần, Cô Cú sẽ tự giảng chi tiết từng bước bằng giọng Việt.',
+    lesson: {
+      tip: '<b>Mức 1–2 (Cuối HK1):</b> cộng trừ có nhớ trong 100, tìm X, đổi đơn vị, toán lời văn. <b>Mức 3–4 (Cuối HK2):</b> thêm bảng nhân chia 2–5, biểu thức 2 bước, số đến 1000 và bài toán 2 bước!',
+      example() {
+        return { eq: `4 × 8 + 19`, ans: 51, steps: [
+          { t: `Gặp đề thi có phép nhân và phép cộng → tính <b>nhân trước</b>: 4 × 8.`, v: `<div class="hint-t" style="font-size:1.7rem"><b>4 × 8</b> + 19</div>` },
+          { t: `Mẹo nhân 4: gấp đôi 8 được 16, gấp đôi nữa được <b>32</b>.`, v: `<div class="hint-t" style="font-size:1.7rem">4 × 8 = <b>32</b></div>` },
+          { t: `Cộng 19 bằng mẹo bù trừ: 32 + 20 − 1 = <b>51</b> 🎉`, v: `<div class="hint-t" style="font-size:1.9rem">32 + 19 = <b>51</b></div>` },
+        ] };
+      },
+    },
+    gen(l) {
+      if (l <= 2) {
+        // Chuẩn Đề thi Cuối HK1 Lớp 2 (phạm vi 100, chưa có nhân chia)
+        const bank = [
+          () => genChain(rand(1, 2)),
+          () => genFast100(rand(1, 2)),
+          () => genXFind(1),
+          () => genUnitConv(),
+          () => { const t = TV.topic('g2-sub2'); return t.gen(l === 1 ? 3 : 4); },
+          () => { const t = TV.topic('g2-word'); return t.gen(l === 1 ? 2 : 4); },
+        ];
+        return pick(bank)();
+      }
+      // Chuẩn Đề thi Cuối HK2 Lớp 2 (đầy đủ nhân chia 2–5, số đến 1000, biểu thức 2 bước, lời văn nâng cao)
+      const bank = [
+        () => genChain(l),
+        () => genFast100(l),
+        () => genNum1000(l),
+        () => genXFind(l),
+        () => genUnitConv(),
+        () => { const p = TV.hardWordProblem(); return { prompt: `<div class="wtext">${p.t}</div>`, answer: p.ans, min: 1, max: 150, say: p.t, hint: p.clue, explain: `${p.expr} = ${p.ans}` }; },
+      ];
+      return pick(bank)();
     },
   });
 })();
@@ -2010,6 +2467,142 @@ body.in-session .top,body.in-session .nav{display:none}
 </script>
 
 <!-- TRÒ CHƠI (thêm trò mới: thêm 1 dòng script tại đây) -->
+<script>
+/* ===== TRÒ CHƠI: Siêu Tính Nhẩm – bấm giờ nhẹ, độ khó Cuối HK1 / Cuối HK2 / Siêu Tốc ===== */
+(function () {
+  'use strict';
+  const { $, $$, rand, pick } = TV;
+
+  function makeSpeedQ(tier) {
+    if (tier === 'hk1') {
+      const k = pick(['add', 'sub', 'sub100', 'chain']);
+      if (k === 'add') {
+        const a = rand(26, 68), b = rand(15, 99 - a);
+        return { q: `${a} + ${b}`, a: a + b, hint: `Tách chục cộng chục (${Math.floor(a / 10) * 10} + ${Math.floor(b / 10) * 10}), rồi cộng đơn vị (${a % 10} + ${b % 10}).`, explain: `${a} + ${b} = ${a + b}` };
+      }
+      if (k === 'sub') {
+        const a = rand(42, 95), b = rand(16, a - 12);
+        return { q: `${a} − ${b}`, a: a - b, hint: `Trừ chục trước: ${a} − ${Math.floor(b / 10) * 10} = ${a - Math.floor(b / 10) * 10}, rồi trừ tiếp ${b % 10}.`, explain: `${a} − ${b} = ${a - b}` };
+      }
+      if (k === 'sub100') {
+        const b = rand(14, 86);
+        return { q: `100 − ${b}`, a: 100 - b, hint: `Lấy 100 − ${Math.floor(b / 10) * 10} = ${100 - Math.floor(b / 10) * 10}, rồi trừ tiếp ${b % 10}.`, explain: `100 − ${b} = ${100 - b}` };
+      }
+      const a = rand(25, 55), b = rand(15, 29), c = rand(10, 24);
+      return { q: `${a} + ${b} − ${c}`, a: a + b - c, hint: `Tính từ trái sang phải: ${a} + ${b} = ${a + b}, rồi trừ ${c}.`, explain: `${a} + ${b} − ${c} = ${a + b - c}` };
+    }
+
+    if (tier === 'hk2') {
+      const k = pick(['mul_add', 'div_add', 'hundred', 'mul_sub']);
+      if (k === 'mul_add') {
+        const t = pick([2, 3, 4, 5]), m = rand(3, 9), c = rand(14, 45);
+        return { q: `${t} × ${m} + ${c}`, a: t * m + c, hint: `Tính nhân trước: ${t} × ${m} = ${t * m}, rồi cộng ${c}.`, explain: `${t * m} + ${c} = ${t * m + c}` };
+      }
+      if (k === 'mul_sub') {
+        const t = pick([3, 4, 5]), m = rand(4, 9), p = t * m, c = rand(6, p - 4);
+        return { q: `${t} × ${m} − ${c}`, a: p - c, hint: `Tính nhân trước: ${t} × ${m} = ${p}, rồi trừ ${c}.`, explain: `${p} − ${c} = ${p - c}` };
+      }
+      if (k === 'div_add') {
+        const t = pick([2, 3, 4, 5]), q = rand(3, 10), n = t * q, c = rand(15, 48);
+        return { q: `${n} : ${t} + ${c}`, a: q + c, hint: `Tính chia trước: ${n} : ${t} = ${q}, rồi cộng ${c}.`, explain: `${q} + ${c} = ${q + c}` };
+      }
+      const a = rand(2, 6) * 100 + rand(1, 8) * 10, b = rand(1, 3) * 100 + rand(1, 8) * 10;
+      return { q: `${a} + ${b}`, a: a + b, hint: `Cộng trăm (${Math.floor(a / 100) * 100} + ${Math.floor(b / 100) * 100}) rồi cộng chục (${a % 100} + ${b % 100}).`, explain: `${a} + ${b} = ${a + b}` };
+    }
+
+    // Siêu tốc nâng cao: gom tròn chục, bù trừ 19/29/99, 2 bước khó
+    const k = pick(['pair10', 'comp_add', 'comp_sub', 'add_mul', 'h_sub']);
+    if (k === 'pair10') {
+      const u = rand(2, 8), a = rand(1, 3) * 10 + u, c = rand(1, 3) * 10 + (10 - u), b = rand(13, 29);
+      return { q: `${a} + ${b} + ${c}`, a: a + b + c, hint: `Gom cặp tròn chục: ${a} + ${c} = ${a + c}, rồi cộng ${b}.`, explain: `(${a} + ${c}) + ${b} = ${a + b + c}` };
+    }
+    if (k === 'comp_add') {
+      const a = rand(27, 68), ten = pick([20, 30]), b = ten - 1;
+      return { q: `${a} + ${b}`, a: a + b, hint: `Mẹo bù trừ: ${a} + ${ten} = ${a + ten}, rồi bớt 1.`, explain: `${a} + ${ten} − 1 = ${a + b}` };
+    }
+    if (k === 'comp_sub') {
+      const a = rand(54, 96), ten = pick([20, 30, 40]), b = ten - 1;
+      return { q: `${a} − ${b}`, a: a - b, hint: `Mẹo bù trừ: ${a} − ${ten} = ${a - ten}, rồi cộng trả lại 1.`, explain: `${a} − ${ten} + 1 = ${a - b}` };
+    }
+    if (k === 'add_mul') {
+      const t = pick([3, 4, 5]), m = rand(4, 9), c = rand(18, 49);
+      return { q: `${c} + ${t} × ${m}`, a: c + t * m, hint: `Tính nhân trước: ${t} × ${m} = ${t * m}, rồi cộng ${c}.`, explain: `${c} + ${t * m} = ${c + t * m}` };
+    }
+    const a = rand(520, 940), b = rand(150, 390);
+    return { q: `${a} − ${b}`, a: a - b, hint: `Trừ hàng trăm trước (${a} − ${Math.floor(b / 100) * 100} = ${a - Math.floor(b / 100) * 100}), rồi trừ ${b % 100}.`, explain: `${a} − ${b} = ${a - b}` };
+  }
+
+  TV.registerGame({
+    id: 'speed', icon: '⚡', title: 'Siêu Tính Nhẩm', color: 'pink',
+    desc: 'Luyện tính nhanh 10 câu bám sát Cuối HK1, Cuối HK2 và Nâng cao — có đo thời gian phá kỷ lục!',
+    mount(box, api) {
+      let tier = 'hk2', cur = null, ch = [], tick = null;
+      TV.onLeave(() => clearInterval(tick));
+
+      const curCtx = () => cur ? {
+        title: 'Siêu Tính Nhẩm',
+        prompt: `<div class="eqline">${cur.q} = <span class="slot">?</span></div>`,
+        say: `${cur.q} bằng bao nhiêu`,
+        answer: cur.a,
+        choices: ch,
+        hint: cur.hint,
+        explain: cur.explain,
+        tip: 'Nhìn kỹ phép nhân/chia để tính trước, hoặc gom cặp tròn chục, dùng mẹo bù trừ với số tận cùng 9!',
+      } : { title: 'Siêu Tính Nhẩm', hint: 'Chọn mức Cuối HK1, Cuối HK2 hoặc Siêu Tốc để luyện tính nhanh 10 câu!' };
+      api.setHelp(curCtx);
+
+      box.innerHTML = `<div class="gm-menu"><h3>Chọn đấu trường tính nhẩm</h3><p>10 câu tính nhanh – vừa rèn tốc độ vừa ôn thi cuối kì!</p>
+        <div class="ctrls center">
+          <button class="btn sky" data-m="hk1">📘 Cuối HK1</button>
+          <button class="btn mint" data-m="hk2">📗 Cuối HK2</button>
+          <button class="btn" data-m="pro">🔥 Siêu Tốc Nâng Cao</button>
+        </div></div>`;
+      $$('[data-m]', box).forEach((b) => (b.onclick = () => { tier = b.dataset.m; play(); }));
+
+      function play() {
+        const TOTAL = 10, t0 = Date.now();
+        let n = 0, score = 0, streak = 0, miss = false, locked = false;
+        clearInterval(tick);
+        tick = setInterval(() => {
+          const el = $('#spTime', box);
+          if (el) el.textContent = Math.floor((Date.now() - t0) / 1000) + 's';
+        }, 500);
+
+        const next = () => {
+          if (n >= TOTAL) {
+            clearInterval(tick); cur = null;
+            const sec = Math.max(1, Math.round((Date.now() - t0) / 1000));
+            const stars = score >= 9 ? 3 : score >= 7 ? 2 : 1;
+            return api.finish({ stars, score: score * 10 + Math.max(0, 60 - sec), seconds: sec,
+              summary: `Bé đạt ${score}/${TOTAL} câu đúng ngay lần đầu trong ${sec} giây! ⚡` });
+          }
+          cur = makeSpeedQ(tier); miss = false; locked = false;
+          ch = TV.numChoices(cur.a, { min: 0, max: 1100 });
+          const secNow = Math.floor((Date.now() - t0) / 1000);
+          box.innerHTML = `<div class="gm-top"><span>Câu <b>${n + 1}/${TOTAL}</b></span><span>🔥 ${streak} · ⏱️ <b id="spTime">${secNow}s</b></span></div>
+            <div class="pbar" style="margin-bottom:16px"><i style="width:${n * 10}%"></i></div>
+            <div class="qcard" style="margin-bottom:16px"><div class="eqline" style="padding-right:0">${cur.q} = <span class="slot">?</span></div></div>
+            <div class="choices c4">${ch.map((v) => `<button class="choice" data-v="${v}">${v}</button>`).join('')}</div>`;
+          $$('.choice', box).forEach((b) => (b.onclick = () => {
+            if (locked || b.disabled) return;
+            if (+b.dataset.v === cur.a) {
+              locked = true; b.classList.add('ok'); TV.sfx.ok(); TV.confetti(b); api.onRight();
+              if (!miss) { score++; streak++; } else streak = 0;
+              n++;
+              setTimeout(next, 420);
+            } else {
+              miss = true; streak = 0; b.classList.add('no'); b.disabled = true; TV.sfx.no();
+              api.onWrong(curCtx());
+            }
+          }));
+        };
+        next();
+      }
+    },
+  });
+})();
+
+</script>
 <script>
 /* ===== TRÒ CHƠI: Ghép cặp tròn chục (lật thẻ có tổng = mục tiêu) ===== */
 (function () {
@@ -2265,7 +2858,7 @@ body.in-session .top,body.in-session .nav{display:none}
       <label class="fld">Tên của bé<input id="nm" maxlength="20" value="${profs.length ? '' : 'Tuấn Khải'}" placeholder="Ví dụ: Tuấn Khải" autocomplete="off"></label>
       <div class="fld">Chọn bạn đồng hành<div class="avs">${AV.map((a, i) => `<button class="avb ${i ? '' : 'on'}" data-a="${a}" aria-label="${a}">${a}</button>`).join('')}</div></div>
       <button class="btn big" id="go">Bắt đầu phiêu lưu 🚀</button>
-      ${location.protocol.startsWith('http') ? '<div style="margin-top:14px"><a class="btn sm ghost" href="dist/Duong-Tuan-Khai-Offline.html" download="Duong-Tuan-Khai-Offline.html">📥 Tải file chạy Offline (PC & iPhone)</a></div>' : ''}</div></div>`;
+      ${location.protocol.startsWith('http') ? '<div class="ctrls center" style="margin-top:14px"><a class="btn sm ghost" href="dist/index.html" download="index.html">📥 Tải file index.html (up GitHub)</a><a class="btn sm ghost" href="dist/Duong-Tuan-Khai-Offline.html" download="Duong-Tuan-Khai-Offline.html">💾 Bản Offline</a></div>' : ''}</div></div>`;
     $$('.avb').forEach((b) => (b.onclick = () => { sel = b.dataset.a; $$('.avb').forEach((x) => x.classList.toggle('on', x === b)); TV.sfx.click(); }));
     $$('.prof').forEach((b) => (b.onclick = () => { TV.switchProfile(b.dataset.id); TV.go('#/'); }));
     $('#go').onclick = () => {
@@ -2317,15 +2910,25 @@ body.in-session .top,body.in-session .nav{display:none}
   };
 
   /* ---------- Trung tâm bài học ---------- */
+  const LV_NAMES = ['Dễ', 'Vừa', 'Khó', '🔥 Thi cuối kì'];
   routes.topic = (id) => {
     const t = TV.topic(id); if (!t) return TV.go('#/');
     if (!TV.isUnlocked(t)) return TV.go('#/');
-    const st = TV.topicState(id), s = TV.topicStars(id), lv = ['Dễ', 'Vừa', 'Khó'][Math.min(2, st.lvl - 1)];
-    layout('home', `${back('', 'Bản đồ')}<section class="thub c-${(TV.unit(t.unit) || {}).color || 'orange'}">
+    const st = TV.topicState(id), s = TV.topicStars(id), maxLv = t.levels || 3;
+    const curLv = Math.min(maxLv, Math.max(1, st.lvl || 1));
+    const qCount = t.sessionLen || TV.SESSION_LEN;
+    const v = layout('home', `${back('', 'Bản đồ')}<section class="thub c-${(TV.unit(t.unit) || {}).color || 'orange'}">
       <div class="th-ico">${t.icon}</div><h1>${esc(t.title)}</h1><p>${esc(t.desc || '')}</p>
-      <div class="chips"><span class="st ${s ? 'got' : ''}">${stars(s)}</span><span>Mức: ${lv}</span><span>🎯 Thành thạo ${Math.round(st.mastery)}%</span></div>
+      <div class="chips"><span class="st ${s ? 'got' : ''}">${stars(s)}</span><span>🎯 Thành thạo ${Math.round(st.mastery)}%</span></div>
+      <div class="lv-pick" role="group" aria-label="Chọn độ khó"><span>Chọn mức độ:</span>
+        ${Array.from({ length: maxLv }, (_, i) => `<button class="lv-btn ${i + 1 === curLv ? 'on' : ''}" data-lv="${i + 1}">${LV_NAMES[i] || 'Mức ' + (i + 1)}</button>`).join('')}
+      </div>
       <div class="th-cards">${t.lesson ? `<a class="bigcard" href="#/learn/${t.id}"><b>📖</b><h3>Học mẹo</h3><p>Xem từng bước có hình minh họa</p></a>` : ''}
-        <a class="bigcard play" href="#/play/${t.id}"><b>🎮</b><h3>Luyện tập</h3><p>${TV.SESSION_LEN} câu, có gợi ý, tự điều chỉnh độ khó</p></a></div></section>`);
+        <a class="bigcard play" href="#/play/${t.id}"><b>🎮</b><h3>Luyện tập</h3><p>${qCount} câu, có gợi ý & Cô Cú hướng dẫn</p></a></div></section>`);
+    $$('.lv-btn', v).forEach((b) => (b.onclick = () => {
+      st.lvl = +b.dataset.lv; TV.save(); TV.sfx.click();
+      $$('.lv-btn', v).forEach((x) => x.classList.toggle('on', x === b));
+    }));
   };
 
   routes.learn = (id) => {
